@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Cerys Cert Installer
+GenericName=Certificate Installer
+Comment=Instalador local de certificados PFX/P12 com suite completa (PEM, CSR, PKCS#11, backup)
+Exec=cerys-cert-installer
+Icon=cerys-cert-installer
+Terminal=false
+Categories=System;Security;X-Cryptography;
+Keywords=certificate;certificado;pfx;p12;pem;ssl;tls;icp-brasil;
+StartupNotify=true
+StartupWMClass=cerys-cert-installer

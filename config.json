@@ -1,0 +1,25 @@
+{
+  "brand": {
+    "name": "Cerys",
+    "tagline": "certificate installer",
+    "site_url": "https://www.cerys.com.br/",
+    "site_label": "www.cerys.com.br",
+    "app_title": "Cerys Cert Installer",
+    "hero_title": "Instalador local de certificado PFX",
+    "hero_subtitle": "Feito para Mint, Debian e Ubuntu. Sobe dependencias, importa no NSS, gerencia certificados instalados e opcionalmente confia a cadeia no sistema.",
+    "powered_by": "Powered by Cerys - www.cerys.com.br"
+  },
+  "banner": {
+    "image_path": "assets/banner.png",
+    "alt_text": "Novos certificados Cerys",
+    "cta_text": "Comprar certificado",
+    "cta_url": "https://www.cerys.com.br/",
+    "placeholder_title": "Novos certificados",
+    "placeholder_subtitle": "e-CPF, e-CNPJ, NF-e, A1 e A3",
+    "placeholder_footer": "www.cerys.com.br"
+  },
+  "theme": {
+    "default": "dark",
+    "primary_color": "#14B8A6"
+  }
+}

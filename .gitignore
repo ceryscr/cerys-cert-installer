@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.eggs/
+*.egg-info/
+*.egg
+
+# Virtualenvs
+.venv*/
+venv/
+env/
+ENV/
+
+# Distribuicoes
+dist/
+build/
+*.tar.gz
+*.AppImage
+*.exe
+*.msi
+
+# Caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Preferencias geradas pelo app
+preferences.json
+
+# Backups e certs reais que possam ser deixados pra teste
+*.pfx
+*.p12
+*.key
+backups-cerys/
+certificados-gerados/
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Specifico do app
+.cache/

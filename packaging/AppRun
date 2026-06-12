@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# AppRun do Cerys Cert Installer.
+# Executado quando o AppImage e iniciado. Encaminha para o run.sh com os caminhos certos.
+set -euo pipefail
+
+HERE="$(dirname "$(readlink -f "${0}")")"
+export CERYS_APPDIR="$HERE"
+export CERYS_INSIDE_APPIMAGE=1
+export PATH="$HERE/usr/bin:$PATH"
+export PYTHONPATH="$HERE/usr/lib/cerys-cert-installer:${PYTHONPATH:-}"
+
+cd "$HERE/usr/lib/cerys-cert-installer"
+exec "$HERE/usr/lib/cerys-cert-installer/run.sh" "$@"
