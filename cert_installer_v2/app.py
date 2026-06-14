@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import Qt, QMetaObject, Q_ARG, Slot
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import (
     QApplication,
@@ -28,12 +28,20 @@ from cert_installer_v2.views.install import InstallView
 from cert_installer_v2.views.manage import ManageView
 from cert_installer_v2.views.pkcs11 import Pkcs11View
 from cert_installer_v2.widgets.header import Header
-from cert_installer_v2.widgets.sidebar import BannerPanel, Sidebar
+from cert_installer_v2.widgets.sidebar import BannerPanel, Sidebar, SIDEBAR_WIDTH
 
 
 class MainWindow(QMainWindow):
+    # Sinais para marshalar chamadas de threads de worker para a thread da GUI.
+    # PySide6 entrega objetos Python via sinais (queued) sem precisar registrar
+    # um QMetaType para "object" — ao contrario de QMetaObject.invokeMethod/Q_ARG.
+    _log_request = Signal(object, str, str)
+    _call_request = Signal(object)
+
     def __init__(self) -> None:
         super().__init__()
+        self._log_request.connect(self._do_log)
+        self._call_request.connect(self._do_call)
         self.project_root = Path(__file__).resolve().parents[1]
         self.config = load_config(self.project_root)
         self.preferences = load_preferences(self.project_root)
@@ -86,7 +94,17 @@ class MainWindow(QMainWindow):
         self.sidebar.brand_clicked.connect(lambda: self.open_url(self.config.brand.site_url))
         self.sidebar.banner_clicked.connect(self._on_banner_click)
         self.sidebar.cta_clicked.connect(self._on_banner_click)
-        h.addWidget(self.sidebar)
+
+        # Sidebar rolavel: em janelas baixas o conteudo rola em vez de sobrepor.
+        self.sidebar_scroll = QScrollArea()
+        self.sidebar_scroll.setObjectName("sidebarScroll")
+        self.sidebar_scroll.setWidget(self.sidebar)
+        self.sidebar_scroll.setWidgetResizable(True)
+        self.sidebar_scroll.setFixedWidth(SIDEBAR_WIDTH)
+        self.sidebar_scroll.setFrameShape(QScrollArea.NoFrame)
+        self.sidebar_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.sidebar_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        h.addWidget(self.sidebar_scroll)
 
         # === Main column (header + scrollable content) ===
         main_col = QWidget()
@@ -164,7 +182,6 @@ class MainWindow(QMainWindow):
             )
 
     # === Thread-safe helpers para workers ===
-    @Slot(object, str, str)
     def _do_log(self, target_widget, message: str, level: str) -> None:
         colors = {
             "info": self.palette_obj.text_secondary,
@@ -177,17 +194,9 @@ class MainWindow(QMainWindow):
         target_widget.appendHtml(f'<span style="color:{color}">{escaped}</span>')
 
     def thread_safe_log(self, target_widget, message: str, level: str = "info") -> None:
-        # Run on main thread via QMetaObject
-        QMetaObject.invokeMethod(
-            self,
-            "_do_log",
-            Qt.QueuedConnection,
-            Q_ARG(object, target_widget),
-            Q_ARG(str, message),
-            Q_ARG(str, level),
-        )
+        # Emite na thread atual; a conexao queued entrega na thread da GUI.
+        self._log_request.emit(target_widget, message, level)
 
-    @Slot(object)
     def _do_call(self, fn) -> None:
         try:
             fn()
@@ -195,7 +204,7 @@ class MainWindow(QMainWindow):
             pass
 
     def thread_safe_call(self, fn: Callable[[], None]) -> None:
-        QMetaObject.invokeMethod(self, "_do_call", Qt.QueuedConnection, Q_ARG(object, fn))
+        self._call_request.emit(fn)
 
 
 def _setup_app_fonts(app: QApplication) -> None:

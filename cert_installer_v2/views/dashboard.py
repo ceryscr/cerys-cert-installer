@@ -27,6 +27,8 @@ class DashboardView(BaseView):
     title = "Painel"
     subtitle = ""
     nav_key = "dashboard"
+    # Cards sao clicaveis; nao tornar o texto selecionavel para nao roubar o clique.
+    make_text_selectable = False
 
     def _build(self) -> None:
         layout = QVBoxLayout(self)

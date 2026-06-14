@@ -54,14 +54,18 @@ info "Montando AppDir em $APPDIR"
 mkdir -p "$LIB_DIR" "$APP_BIN_DIR"
 cp -r \
   "$SOURCE_ROOT/cert_installer" \
+  "$SOURCE_ROOT/cert_installer_v2" \
   "$SOURCE_ROOT/root_helper.sh" \
   "$SOURCE_ROOT/run.sh" \
+  "$SOURCE_ROOT/run-v1.sh" \
+  "$SOURCE_ROOT/run-v2.sh" \
   "$SOURCE_ROOT/config.json" \
+  "$SOURCE_ROOT/requirements.txt" \
   "$SOURCE_ROOT/assets" \
   "$SOURCE_ROOT/README.md" \
   "$LIB_DIR/"
 
-chmod +x "$LIB_DIR/run.sh" "$LIB_DIR/root_helper.sh"
+chmod +x "$LIB_DIR/run.sh" "$LIB_DIR/run-v1.sh" "$LIB_DIR/run-v2.sh" "$LIB_DIR/root_helper.sh"
 find "$LIB_DIR" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 cp "$SCRIPT_DIR/AppRun" "$APPDIR/AppRun"

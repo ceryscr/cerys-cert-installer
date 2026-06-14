@@ -39,9 +39,16 @@ correto do pacote `python3-tk` (ou `python3-tkinter`/`tk`) e escolhido pelo
 ./run.sh
 ```
 
-O `run.sh` pede privilegio uma vez na abertura, libera o display X para root
-via `xhost +SI:localuser:root` (revoga no exit), instala o tkinter se faltar
-e sobe o app ja elevado.
+O `run.sh` sobe a **interface v2 (Qt/PySide6)**: seletor de arquivo nativo do
+sistema e **arrastar-e-soltar** o certificado direto na janela. Ele pede
+privilegio uma vez na abertura, libera o display X para root via
+`xhost +SI:localuser:root` (revoga no exit), instala o PySide6 pelo gerenciador
+da distro se faltar (`python3-pyside6.qtwidgets` no apt, etc.) e sobe o app ja
+elevado.
+
+> A interface antiga em Tk continua disponivel em `./run-v1.sh` (instala o
+> tkinter se faltar). `./run-v2.sh` chama a v2 explicitamente; `run.sh` e um
+> atalho para ela.
 
 ## Como instalar (sistema do usuario)
 

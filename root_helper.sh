@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Garante que os utilitarios de sistema em sbin (update-ca-certificates,
+# update-ca-trust, etc.) sejam encontrados mesmo quando o helper e chamado de um
+# shell cujo PATH nao inclui /usr/sbin e /sbin (comum em `su` sem login).
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
+
 log() {
   printf '[root] %s\n' "$*"
 }

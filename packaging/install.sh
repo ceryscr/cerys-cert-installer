@@ -58,19 +58,19 @@ install_deps() {
   local packages
   case "$pm" in
     apt)
-      packages="python3 python3-tk libnss3-tools openssl ca-certificates opensc p11-kit"
+      packages="python3 python3-tk python3-pyside6.qtwidgets libnss3-tools openssl ca-certificates opensc p11-kit"
       ;;
     dnf)
-      packages="python3 python3-tkinter nss-tools openssl ca-certificates opensc p11-kit p11-kit-trust"
+      packages="python3 python3-tkinter python3-pyside6 nss-tools openssl ca-certificates opensc p11-kit p11-kit-trust"
       ;;
     zypper)
-      packages="python3 python3-tk mozilla-nss-tools openssl ca-certificates opensc p11-kit"
+      packages="python3 python3-tk python3-pyside6 mozilla-nss-tools openssl ca-certificates opensc p11-kit"
       ;;
     pacman)
-      packages="python tk nss openssl ca-certificates opensc p11-kit"
+      packages="python tk pyside6 nss openssl ca-certificates opensc p11-kit"
       ;;
     *)
-      warn "Gerenciador desconhecido. Instale manualmente: python3 + tkinter + nss-tools + openssl + ca-certificates."
+      warn "Gerenciador desconhecido. Instale manualmente: python3 + PySide6 (app v2) + tkinter (app v1) + nss-tools + openssl + ca-certificates."
       return 0
       ;;
   esac
@@ -110,14 +110,15 @@ copy_files() {
   mkdir -p "$PREFIX"
 
   local required=(
-    "$SOURCE_ROOT/cert_installer"
+    "$SOURCE_ROOT/cert_installer_v2"
     "$SOURCE_ROOT/root_helper.sh"
     "$SOURCE_ROOT/run.sh"
+    "$SOURCE_ROOT/run-v2.sh"
     "$SOURCE_ROOT/config.json"
   )
   local optional=(
-    "$SOURCE_ROOT/cert_installer_v2"
-    "$SOURCE_ROOT/run-v2.sh"
+    "$SOURCE_ROOT/cert_installer"
+    "$SOURCE_ROOT/run-v1.sh"
     "$SOURCE_ROOT/requirements.txt"
     "$SOURCE_ROOT/assets"
     "$SOURCE_ROOT/README.md"
@@ -131,8 +132,8 @@ copy_files() {
     [[ -e "$item" ]] && cp -r "$item" "$PREFIX/" || true
   done
 
-  chmod +x "$PREFIX/run.sh" "$PREFIX/root_helper.sh"
-  [[ -f "$PREFIX/run-v2.sh" ]] && chmod +x "$PREFIX/run-v2.sh"
+  chmod +x "$PREFIX/run.sh" "$PREFIX/run-v2.sh" "$PREFIX/root_helper.sh"
+  [[ -f "$PREFIX/run-v1.sh" ]] && chmod +x "$PREFIX/run-v1.sh"
   find "$PREFIX" -type d -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
   ok "Arquivos copiados."
 }

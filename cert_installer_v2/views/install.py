@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QFileDialog,
     QFrame,
@@ -192,14 +193,21 @@ class InstallView(BaseView):
         status_title.setProperty("class", "h2")
         status_top.addWidget(status_title)
         status_top.addStretch()
+        self.copy_summary_btn = self._make_copy_button(
+            "Copiar resumo", lambda: self._copy_text(self._summary_plain, "Resumo copiado.")
+        )
+        status_top.addWidget(self.copy_summary_btn)
         self.status_badge = StatusBadge("pronto", "ok")
         status_top.addWidget(self.status_badge)
         right_l.addLayout(status_top)
 
-        self.summary_lbl = QLabel("Escolha o PFX/P12, informe a senha e rode o fluxo.")
+        self._summary_plain = "Escolha o PFX/P12, informe a senha e rode o fluxo."
+        self.summary_lbl = QLabel(self._summary_plain)
         self.summary_lbl.setProperty("class", "body")
         self.summary_lbl.setWordWrap(True)
-        self.summary_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.summary_lbl.setTextInteractionFlags(
+            Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard
+        )
         right_l.addWidget(self.summary_lbl)
 
         sep = QFrame()
@@ -219,12 +227,23 @@ class InstallView(BaseView):
         sep2.setProperty("class", "separator")
         right_l.addWidget(sep2)
 
+        log_top = QHBoxLayout()
+        log_top.setSpacing(8)
         log_title = QLabel("Log da execucao")
         log_title.setProperty("class", "h3")
-        right_l.addWidget(log_title)
+        log_top.addWidget(log_title)
+        log_top.addStretch()
+        self.copy_log_btn = self._make_copy_button(
+            "Copiar log", lambda: self._copy_text(self.log_view.toPlainText(), "Log copiado.")
+        )
+        log_top.addWidget(self.copy_log_btn)
+        right_l.addLayout(log_top)
 
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
+        self.log_view.setTextInteractionFlags(
+            Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard
+        )
         self.log_view.setPlaceholderText("As mensagens da instalacao aparecem aqui.")
         right_l.addWidget(self.log_view, 1)
 
@@ -236,6 +255,23 @@ class InstallView(BaseView):
         lbl.setProperty("class", "body")
         lbl.setStyleSheet("font-size: 12px; font-weight: 600;")
         return lbl
+
+    def _make_copy_button(self, text: str, on_click) -> QPushButton:
+        btn = QPushButton(text)
+        btn.setProperty("class", "ghost")
+        btn.setCursor(Qt.PointingHandCursor)
+        btn.clicked.connect(on_click)
+        return btn
+
+    def _copy_text(self, text: str, done_msg: str) -> None:
+        text = (text or "").strip()
+        if not text:
+            self.status_badge.setText("nada para copiar")
+            self.status_badge.set_level("warning")
+            return
+        QApplication.clipboard().setText(text)
+        self.status_badge.setText(done_msg)
+        self.status_badge.set_level("ok")
 
     def _toggle_password_visibility(self) -> None:
         mode = QLineEdit.Normal if self.show_pw.isChecked() else QLineEdit.Password
@@ -580,6 +616,14 @@ class InstallView(BaseView):
             f"<b>Valido de:</b> {probe.not_before}<br>"
             f"<b>Valido ate:</b> {probe.not_after}<br>"
             f"<b>OpenSSL legacy:</b> {legacy}"
+        )
+        self._summary_plain = (
+            f"Assunto: {probe.subject}\n"
+            f"Emissor: {probe.issuer}\n"
+            f"Status: {status}\n"
+            f"Valido de: {probe.not_before}\n"
+            f"Valido ate: {probe.not_after}\n"
+            f"OpenSSL legacy: {legacy}"
         )
 
     def _append_log(self, message: str, level: str = "info") -> None:

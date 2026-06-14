@@ -21,6 +21,7 @@ cp -r \
   "$SOURCE_ROOT/cert_installer_v2" \
   "$SOURCE_ROOT/root_helper.sh" \
   "$SOURCE_ROOT/run.sh" \
+  "$SOURCE_ROOT/run-v1.sh" \
   "$SOURCE_ROOT/run-v2.sh" \
   "$SOURCE_ROOT/run-v2.bat" \
   "$SOURCE_ROOT/config.json" \
@@ -33,6 +34,7 @@ cp -r \
 
 chmod +x \
   "$TARGET/run.sh" \
+  "$TARGET/run-v1.sh" \
   "$TARGET/run-v2.sh" \
   "$TARGET/root_helper.sh" \
   "$TARGET/packaging/install.sh" \

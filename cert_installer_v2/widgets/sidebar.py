@@ -2,8 +2,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal, QSize
-from PySide6.QtGui import QCursor, QPainter, QPixmap, QFont, QColor
+from PySide6.QtCore import Qt, Signal, QSize, QPointF, QRectF
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QCursor,
+    QFont,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+    QRadialGradient,
+)
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -84,57 +95,120 @@ class BannerPanel(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.TextAntialiasing)
 
+        radius = 18
+        bg_path = QPainterPath()
+        bg_path.addRoundedRect(0, 0, BANNER_SIZE, BANNER_SIZE, radius, radius)
+
+        # Imagem real (se houver): recorta nos cantos arredondados.
         if self._pixmap is not None:
+            painter.setClipPath(bg_path)
             x = (BANNER_SIZE - self._pixmap.width()) // 2
             y = (BANNER_SIZE - self._pixmap.height()) // 2
             painter.drawPixmap(x, y, self._pixmap)
             return
 
-        # Placeholder: gradient + texto da marca
         accent = QColor(self._accent)
-        accent_dim = QColor(self._accent)
-        accent_dim.setAlpha(200)
-
-        painter.setBrush(accent)
-        painter.setPen(Qt.NoPen)
-        painter.drawRoundedRect(0, 0, BANNER_SIZE, BANNER_SIZE, 14, 14)
-
-        # Borda interna
-        pen = painter.pen()
-        pen_color = QColor(self._on_color)
-        pen_color.setAlpha(80)
-        from PySide6.QtGui import QPen
-        painter.setPen(QPen(pen_color, 1))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawRoundedRect(10, 10, BANNER_SIZE - 20, BANNER_SIZE - 20, 10, 10)
-
         on = QColor(self._on_color)
+        top = accent.lighter(120)
+        bottom = accent.darker(140)
+
+        # Fundo: gradiente vertical com cantos arredondados.
+        grad = QLinearGradient(0, 0, 0, BANNER_SIZE)
+        grad.setColorAt(0.0, top)
+        grad.setColorAt(1.0, bottom)
+        painter.setPen(Qt.NoPen)
+        painter.fillPath(bg_path, QBrush(grad))
+        painter.setClipPath(bg_path)  # tudo a seguir respeita o arredondado
+
+        # Brilho radial suave no topo.
+        glow = QRadialGradient(BANNER_SIZE * 0.5, BANNER_SIZE * 0.12, BANNER_SIZE * 0.75)
+        c0 = QColor(on); c0.setAlpha(46); glow.setColorAt(0.0, c0)
+        c1 = QColor(on); c1.setAlpha(0); glow.setColorAt(1.0, c1)
+        painter.fillRect(0, 0, BANNER_SIZE, BANNER_SIZE, QBrush(glow))
+
+        # Aro decorativo discreto saindo do canto inferior direito.
+        ring = QColor(on); ring.setAlpha(22)
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(ring, 1.5))
+        painter.drawEllipse(QPointF(BANNER_SIZE - 6, BANNER_SIZE + 2), 70, 70)
+        painter.drawEllipse(QPointF(BANNER_SIZE - 6, BANNER_SIZE + 2), 104, 104)
+
+        # Badge circular com cadeado.
+        cx, cy, br = BANNER_SIZE / 2, 58.0, 30.0
+        fill = QColor(on); fill.setAlpha(40)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(fill)
+        painter.drawEllipse(QPointF(cx, cy), br, br)
+        painter.setBrush(Qt.NoBrush)
+        outline = QColor(on); outline.setAlpha(110)
+        painter.setPen(QPen(outline, 1.5))
+        painter.drawEllipse(QPointF(cx, cy), br, br)
+
+        # Cadeado: arco (shackle) + corpo + furo.
+        shackle = QPen(on, 2.4)
+        shackle.setCapStyle(Qt.RoundCap)
+        painter.setPen(shackle)
+        painter.drawArc(QRectF(cx - 8, cy - 16, 16, 17), 0, 180 * 16)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(on)
+        painter.drawRoundedRect(QRectF(cx - 11, cy - 4, 22, 17), 4, 4)
+        painter.setBrush(bottom)
+        painter.drawEllipse(QPointF(cx, cy + 4), 2.2, 2.2)
+
+        # Marca (uppercase, espacada).
+        brand_c = QColor(on); brand_c.setAlpha(230)
+        painter.setPen(brand_c)
+        f_brand = QFont("Inter")
+        f_brand.setBold(True)
+        f_brand.setPointSize(9)
+        f_brand.setLetterSpacing(QFont.PercentageSpacing, 145)
+        painter.setFont(f_brand)
+        painter.drawText(
+            QRectF(0, 96, BANNER_SIZE, 16),
+            int(Qt.AlignHCenter | Qt.AlignVCenter),
+            self._brand_name.upper(),
+        )
+
+        # Titulo.
         painter.setPen(on)
+        f_title = QFont("Inter")
+        f_title.setBold(True)
+        f_title.setPointSize(15)
+        painter.setFont(f_title)
+        painter.drawText(
+            QRectF(12, 116, BANNER_SIZE - 24, 30),
+            int(Qt.AlignHCenter | Qt.AlignVCenter),
+            self._placeholder_title,
+        )
 
-        font = painter.font()
-        font.setFamily("Inter")
-        font.setBold(True)
-        font.setPointSize(10)
-        painter.setFont(font)
-        painter.drawText(0, 70, BANNER_SIZE, 20, Qt.AlignCenter, self._brand_name.upper())
+        # Subtitulo (quebra linha).
+        sub_c = QColor(on); sub_c.setAlpha(210)
+        painter.setPen(sub_c)
+        f_sub = QFont("Inter")
+        f_sub.setPointSize(9)
+        painter.setFont(f_sub)
+        painter.drawText(
+            QRectF(22, 150, BANNER_SIZE - 44, 40),
+            int(Qt.AlignHCenter | Qt.TextWordWrap),
+            self._placeholder_subtitle,
+        )
 
-        font.setPointSize(16)
-        painter.setFont(font)
-        painter.drawText(0, 100, BANNER_SIZE, 30, Qt.AlignCenter, self._placeholder_title)
-
-        font.setPointSize(10)
-        font.setBold(False)
-        painter.setFont(font)
-        sub_color = QColor(self._on_color); sub_color.setAlpha(200)
-        painter.setPen(sub_color)
-        painter.drawText(20, 135, BANNER_SIZE - 40, 40, Qt.AlignCenter | Qt.TextWordWrap, self._placeholder_subtitle)
-
-        font.setPointSize(9)
-        font.setBold(True)
-        painter.setFont(font)
+        # Rodape em "pill".
+        pill_w, pill_h = float(BANNER_SIZE - 84), 26.0
+        pill = QRectF((BANNER_SIZE - pill_w) / 2, BANNER_SIZE - 42, pill_w, pill_h)
+        pill_bg = QColor(on); pill_bg.setAlpha(30)
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(pill_bg)
+        painter.drawRoundedRect(pill, pill_h / 2, pill_h / 2)
+        painter.setBrush(Qt.NoBrush)
         painter.setPen(on)
-        painter.drawText(0, BANNER_SIZE - 30, BANNER_SIZE, 18, Qt.AlignCenter, self._placeholder_footer)
+        f_foot = QFont("Inter")
+        f_foot.setBold(True)
+        f_foot.setPointSize(8)
+        painter.setFont(f_foot)
+        painter.drawText(pill, int(Qt.AlignCenter), self._placeholder_footer)
 
 
 class Sidebar(QWidget):
@@ -166,7 +240,8 @@ class Sidebar(QWidget):
     ) -> None:
         super().__init__(parent)
         self.setObjectName("sidebar")
-        self.setFixedWidth(SIDEBAR_WIDTH)
+        # A largura e governada pelo QScrollArea que envolve a sidebar (em app.py),
+        # para que o conteudo possa rolar em janelas baixas em vez de sobrepor.
         self._nav_buttons: dict[str, QPushButton] = {}
 
         outer = QVBoxLayout(self)
